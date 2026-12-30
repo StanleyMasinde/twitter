@@ -9,6 +9,8 @@ use crate::{
 pub struct SendConversationMessageData {
     pub dm_conversation_id: String,
     pub dm_event_id: String,
+    /// The API omits the text when posting to an existing conversation, so default it.
+    #[serde(default)]
     pub text: String,
 }
 
@@ -712,5 +714,23 @@ mod tests {
             endpoint.url(),
             "https://api.x.com/2/dm_conversations/with/123/dm_events"
         );
+    }
+
+    #[test]
+    fn send_conversation_message_response_without_text_parses() {
+        // The API response for posting to an existing conversation only carries the ids.
+        let body = r#"{"data":{"dm_conversation_id":"123-456","dm_event_id":"789"}}"#;
+        let parsed: SendConversationMessageResponse =
+            serde_json::from_str(body).expect("response without text should parse");
+        assert_eq!(parsed.data.dm_conversation_id, "123-456");
+        assert_eq!(parsed.data.dm_event_id, "789");
+    }
+
+    #[test]
+    fn send_conversation_message_response_with_text_parses() {
+        let body =
+            r#"{"data":{"dm_conversation_id":"123-456","dm_event_id":"789","text":"hello"}}"#;
+        let parsed: SendConversationMessageResponse = serde_json::from_str(body).unwrap();
+        assert_eq!(parsed.data.text, "hello");
     }
 }
